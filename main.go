@@ -30,7 +30,7 @@ import (
 //go:embed index.html
 var indexHTML string
 
-const AppVersion = "v0.6.0"
+const AppVersion = "v0.6.1"
 
 type PageData struct {
 	Version       string
