@@ -1,0 +1,2804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>uload_go {{.Version}}</title>
+    <style>
+        :root {
+            --brand-50: #eef2ff;
+            --brand-100: #e0e7ff;
+            --brand-500: #6366f1;
+            --brand-600: #4f46e5;
+            --brand-700: #4338ca;
+            --text-900: #0f172a;
+            --text-600: #475569;
+            --line: #e2e8f0;
+            --success-bg: #ecfdf3;
+            --success-text: #166534;
+            --error-bg: #fef2f2;
+            --error-text: #991b1b;
+            --card-bg: rgba(255, 255, 255, 0.9);
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: radial-gradient(circle at top left, #e0e7ff 0%, #f8fafc 38%, #eef2ff 100%);
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text-900);
+            padding: 20px;
+        }
+        .container {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 20px;
+            box-shadow: 0 20px 45px rgba(79, 70, 229, 0.18);
+            padding: 22px;
+            width: 100%;
+            max-width: 1140px;
+            margin: 0 auto;
+        }
+        .workspace {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+        .tree-panel,
+        .main-panel {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 16px;
+        }
+        .tree-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .tree-title {
+            font-size: 16px;
+            font-weight: 700;
+        }
+        .tree-subtitle {
+            margin-top: 4px;
+            color: #64748b;
+            font-size: 12px;
+        }
+        .tree-btn {
+            border: 1px solid #c7d2fe;
+            background: #eef2ff;
+            color: var(--brand-700);
+            border-radius: 8px;
+            font-size: 12px;
+            padding: 6px 10px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .tree-actions {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .tree-btn:disabled {
+            background: #f1f5f9;
+            border-color: #e2e8f0;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+        .tree-guide {
+            margin-top: 12px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 12px;
+            color: #475569;
+            line-height: 1.6;
+        }
+        .tree-guide-title {
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+        .tree-metrics {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .tree-chip {
+            font-size: 12px;
+            background: #eef2ff;
+            color: #4338ca;
+            border: 1px solid #c7d2fe;
+            border-radius: 999px;
+            padding: 4px 10px;
+        }
+        .tree-selection {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #475569;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 10px;
+            word-break: break-all;
+        }
+        .tree-upload-target {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #0f766e;
+            background: #ecfeff;
+            border: 1px solid #99f6e4;
+            border-radius: 8px;
+            padding: 8px 10px;
+            word-break: break-all;
+        }
+        .tree-upload-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tree-upload-link {
+            color: inherit;
+            text-decoration: none;
+            display: block;
+            flex: 1;
+        }
+        .tree-upload-link:hover {
+            text-decoration: underline;
+        }
+        .tree-copy-btn {
+            border: 1px solid #67e8f9;
+            background: #cffafe;
+            color: #155e75;
+            border-radius: 6px;
+            font-size: 12px;
+            padding: 4px 8px;
+            cursor: pointer;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .tree-copy-btn:hover {
+            background: #a5f3fc;
+        }
+        .tree-status {
+            margin-top: 10px;
+            font-size: 12px;
+            border-radius: 8px;
+            padding: 8px 10px;
+            display: none;
+        }
+        .tree-status.success {
+            display: block;
+            color: var(--success-text);
+            background: var(--success-bg);
+            border: 1px solid #bbf7d0;
+        }
+        .tree-status.error {
+            display: block;
+            color: var(--error-text);
+            background: var(--error-bg);
+            border: 1px solid #fecaca;
+        }
+        .tree-retry {
+            margin-top: 8px;
+            display: none;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: #334155;
+        }
+        .tree-retry.active {
+            display: flex;
+        }
+        .tree-list {
+            list-style: none;
+            margin: 12px 0 0;
+            padding: 0;
+        }
+        .tree-list-root {
+            max-height: 540px;
+            overflow: auto;
+        }
+        .tree-children {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .tree-empty {
+            padding: 16px 10px;
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
+        }
+        .tree-node {
+            margin: 2px 0;
+        }
+        .tree-row {
+            display: flex;
+            align-items: center;
+            border-radius: 8px;
+            min-height: 30px;
+            padding: 2px 4px;
+        }
+        .tree-row.dragging {
+            opacity: 0.5;
+        }
+        .tree-row.drop-before {
+            box-shadow: inset 0 2px 0 #6366f1;
+        }
+        .tree-row.drop-after {
+            box-shadow: inset 0 -2px 0 #6366f1;
+        }
+        .tree-row.drop-inside {
+            background: #e0e7ff;
+        }
+        .tree-row.selected {
+            background: #eef2ff;
+        }
+        .tree-toggle {
+            width: 20px;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 0;
+            line-height: 1;
+        }
+        .tree-toggle.placeholder {
+            cursor: default;
+            visibility: hidden;
+        }
+        .tree-label {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            text-align: left;
+            color: var(--text-900);
+            font-size: 13px;
+            padding: 2px 4px;
+            flex: 1;
+            word-break: break-all;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        h2 {
+            margin: 0;
+            font-size: 26px;
+            color: var(--text-900);
+            letter-spacing: 0.2px;
+        }
+        .sub-title {
+            margin: 8px 0 18px;
+            color: var(--text-600);
+            font-size: 14px;
+        }
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .header-row h2 {
+            margin: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .icon-btn {
+            border: 1px solid #c7d2fe;
+            background: #eef2ff;
+            color: var(--brand-700);
+            border-radius: 8px;
+            font-size: 12px;
+            padding: 6px 10px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .info {
+            background: linear-gradient(135deg, var(--brand-50), var(--brand-100));
+            color: var(--brand-700);
+            border: 1px solid #c7d2fe;
+            padding: 14px 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-600);
+            font-weight: 600;
+            font-size: 13px;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 13px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            font-size: 14px;
+            background: #fff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--brand-500);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.16);
+        }
+        #submitBtn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--brand-500), var(--brand-600));
+            color: #fff;
+            border: none;
+            padding: 13px 14px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35);
+            margin-top: 14px;
+        }
+        #submitBtn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(79, 70, 229, 0.4);
+        }
+        #submitBtn:disabled {
+            background: #c7d2fe;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .status {
+            margin-top: 18px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            display: none;
+            text-align: center;
+            line-height: 1.65;
+            font-size: 14px;
+        }
+        .status.success {
+            background: var(--success-bg);
+            color: var(--success-text);
+            border: 1px solid #bbf7d0;
+            display: block;
+        }
+        .status.error {
+            background: var(--error-bg);
+            color: var(--error-text);
+            border: 1px solid #fecaca;
+            display: block;
+        }
+        .status-link {
+            color: var(--brand-700);
+            text-decoration: underline;
+            font-weight: 700;
+        }
+        .copy-btn {
+            margin-top: 4px;
+            display: inline-block;
+            border: 1px solid #c7d2fe;
+            background: #eef2ff;
+            color: var(--brand-700);
+            border-radius: 8px;
+            font-size: 12px;
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+        .version {
+            text-align: center;
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 20px;
+        }
+        .upload-zone {
+            border: 2px dashed #c7d2fe;
+            border-radius: 14px;
+            padding: 20px;
+            background: #f8faff;
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+            text-align: center;
+        }
+        .upload-zone.active {
+            border-color: var(--brand-500);
+            background: #eef2ff;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.14);
+        }
+        .zone-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .zone-tip {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .zone-actions {
+            margin-top: 14px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .zone-btn {
+            border: 1px solid #c7d2fe;
+            background: #eef2ff;
+            color: var(--brand-700);
+            border-radius: 8px;
+            font-size: 13px;
+            padding: 7px 12px;
+            cursor: pointer;
+        }
+        .hidden-input {
+            display: none;
+        }
+        .queue-panel {
+            margin-top: 16px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #fff;
+            overflow: hidden;
+        }
+        .queue-summary {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--line);
+            background: #f8fafc;
+        }
+        .queue-summary-text {
+            font-size: 13px;
+            color: var(--text-600);
+        }
+        .queue-progress-wrap {
+            width: 100%;
+            background: #e2e8f0;
+            border-radius: 999px;
+            margin-top: 10px;
+            height: 10px;
+            overflow: hidden;
+        }
+        .queue-progress {
+            width: 0%;
+            height: 10px;
+            background: linear-gradient(90deg, #818cf8, #4f46e5);
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+        .queue-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            max-height: 270px;
+            overflow: auto;
+        }
+        .queue-item {
+            padding: 12px 14px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .queue-item:last-child {
+            border-bottom: none;
+        }
+        .queue-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .queue-name {
+            font-size: 13px;
+            color: var(--text-900);
+            word-break: break-all;
+        }
+        .queue-state {
+            font-size: 12px;
+            color: var(--text-600);
+            white-space: nowrap;
+        }
+        .queue-item-bar {
+            margin-top: 8px;
+            width: 100%;
+            background: #e2e8f0;
+            border-radius: 999px;
+            height: 7px;
+            overflow: hidden;
+        }
+        .queue-item-progress {
+            width: 0%;
+            height: 7px;
+            background: linear-gradient(90deg, #a5b4fc, #6366f1);
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+        .queue-empty {
+            padding: 18px 14px;
+            color: #64748b;
+            text-align: center;
+            font-size: 13px;
+        }
+        .browser-panel {
+            margin-bottom: 16px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #fff;
+            overflow: hidden;
+        }
+        .browser-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--line);
+            background: #f8fafc;
+            flex-wrap: wrap;
+        }
+        .browser-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .browser-root {
+            font-size: 12px;
+            color: #64748b;
+            word-break: break-all;
+        }
+        .browser-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .browser-select {
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 12px;
+            padding: 6px 8px;
+            background: #fff;
+            color: #334155;
+        }
+        .browser-refresh {
+            border: 1px solid #c7d2fe;
+            background: #eef2ff;
+            color: var(--brand-700);
+            border-radius: 8px;
+            font-size: 12px;
+            padding: 6px 10px;
+            cursor: pointer;
+        }
+        .browser-status {
+            padding: 8px 14px;
+            font-size: 12px;
+            color: #475569;
+            border-bottom: 1px solid #f1f5f9;
+            display: none;
+        }
+        .browser-status.show {
+            display: block;
+        }
+        .browser-status.error {
+            color: #991b1b;
+            background: #fef2f2;
+            border-bottom-color: #fecaca;
+        }
+        .browser-status.loading {
+            color: #4338ca;
+            background: #eef2ff;
+            border-bottom-color: #c7d2fe;
+        }
+        .browser-table-wrap {
+            max-height: 280px;
+            overflow: auto;
+        }
+        .browser-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .browser-table th,
+        .browser-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            text-align: left;
+            white-space: nowrap;
+        }
+        .browser-table th {
+            position: sticky;
+            top: 0;
+            background: #fff;
+            font-size: 12px;
+            color: #475569;
+            z-index: 1;
+        }
+        .browser-table tr:last-child td {
+            border-bottom: none;
+        }
+        .browser-name {
+            max-width: 320px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .browser-empty {
+            padding: 18px 12px;
+            color: #64748b;
+            text-align: center;
+            font-size: 13px;
+        }
+        :root {
+            --brand-50: #1a1a1a;
+            --brand-100: #202020;
+            --brand-500: #1ed760;
+            --brand-600: #1fdf64;
+            --brand-700: #169c46;
+            --text-900: #f5f5f5;
+            --text-600: #b3b3b3;
+            --line: #2b2b2b;
+            --success-bg: #12251a;
+            --success-text: #8be9a8;
+            --error-bg: #2a1518;
+            --error-text: #ff9aa6;
+            --card-bg: #121212;
+        }
+        body {
+            font-family: "Circular Std", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+            background: radial-gradient(circle at top, #1b1b1b 0%, #0d0d0d 50%, #090909 100%);
+            color: var(--text-900);
+        }
+        .container {
+            background: #101010;
+            border: 1px solid #232323;
+            box-shadow: 0 28px 64px rgba(0, 0, 0, 0.55);
+        }
+        .tree-panel,
+        .main-panel,
+        .browser-panel,
+        .queue-panel {
+            background: #181818;
+            border-color: #2b2b2b;
+        }
+        .tree-title,
+        h2,
+        .browser-title,
+        .zone-title {
+            color: #ffffff;
+        }
+        .tree-subtitle,
+        .sub-title,
+        .browser-root,
+        .zone-tip,
+        .queue-summary-text,
+        .version,
+        label {
+            color: #b3b3b3;
+        }
+        .info {
+            background: linear-gradient(135deg, #143120, #102419);
+            color: #d7ffe6;
+            border-color: #245437;
+        }
+        .tree-btn,
+        .browser-refresh,
+        .zone-btn,
+        .copy-btn,
+        .tree-copy-btn {
+            background: #242424;
+            color: #f2f2f2;
+            border-color: #3a3a3a;
+        }
+        .tree-btn:hover,
+        .browser-refresh:hover,
+        .zone-btn:hover,
+        .copy-btn:hover,
+        .tree-copy-btn:hover {
+            background: #2f2f2f;
+            border-color: #505050;
+        }
+        .tree-btn:disabled {
+            background: #1a1a1a;
+            color: #6f6f6f;
+            border-color: #2a2a2a;
+        }
+        .tree-guide,
+        .tree-selection {
+            background: #202020;
+            border-color: #303030;
+            color: #cfcfcf;
+        }
+        .tree-guide-title {
+            color: #ffffff;
+        }
+        .tree-chip {
+            background: #1f2d24;
+            color: #7ee7a7;
+            border-color: #2a6b43;
+        }
+        .tree-upload-target {
+            background: #16251b;
+            border-color: #2f8a56;
+            color: #91ebb4;
+        }
+        .tree-upload-link {
+            color: #c7ffd9;
+        }
+        .tree-row.selected {
+            background: #1e3a28;
+        }
+        .tree-row.drop-before {
+            box-shadow: inset 0 2px 0 #1ed760;
+        }
+        .tree-row.drop-after {
+            box-shadow: inset 0 -2px 0 #1ed760;
+        }
+        .tree-row.drop-inside {
+            background: #21452f;
+        }
+        .tree-toggle,
+        .tree-label {
+            color: #e9e9e9;
+        }
+        .btn-icon,
+        .icon {
+            color: #f5f5f5;
+        }
+        .btn-icon svg,
+        .icon svg {
+            stroke: #f5f5f5;
+        }
+        .browser-header,
+        .queue-summary {
+            background: #1f1f1f;
+            border-color: #303030;
+        }
+        .browser-select,
+        input[type="text"] {
+            background: #121212;
+            color: #f1f1f1;
+            border-color: #3a3a3a;
+        }
+        input[type="text"]:focus,
+        .browser-select:focus {
+            outline: none;
+            border-color: #1ed760;
+            box-shadow: 0 0 0 3px rgba(30, 215, 96, 0.25);
+        }
+        .browser-status {
+            color: #c6c6c6;
+            border-bottom-color: #303030;
+        }
+        .browser-status.loading {
+            color: #aff5c8;
+            background: #163021;
+            border-bottom-color: #2a6b43;
+        }
+        .browser-status.error {
+            color: #ffb6bf;
+            background: #2a1518;
+            border-bottom-color: #5b2730;
+        }
+        .browser-table th {
+            background: #1a1a1a;
+            color: #b7b7b7;
+        }
+        .browser-table th,
+        .browser-table td,
+        .queue-item,
+        .queue-summary {
+            border-color: #2f2f2f;
+        }
+        .queue-name {
+            color: #ececec;
+        }
+        .queue-state,
+        .browser-empty,
+        .queue-empty,
+        .tree-empty {
+            color: #a9a9a9;
+        }
+        .queue-progress-wrap,
+        .queue-item-bar {
+            background: #2a2a2a;
+        }
+        .queue-progress,
+        .queue-item-progress {
+            background: linear-gradient(90deg, #1db954, #1ed760);
+        }
+        #submitBtn {
+            background: #1ed760;
+            color: #0b0b0b;
+            box-shadow: 0 12px 28px rgba(30, 215, 96, 0.35);
+        }
+        #submitBtn:hover {
+            background: #1fdf64;
+            box-shadow: 0 14px 30px rgba(30, 215, 96, 0.45);
+        }
+        #submitBtn:disabled {
+            background: #2a5f3c;
+            color: #12301f;
+            box-shadow: none;
+        }
+        .upload-zone {
+            border-color: #35523f;
+            background: #151515;
+        }
+        .upload-zone.active {
+            border-color: #1ed760;
+            background: #15261b;
+            box-shadow: 0 0 0 4px rgba(30, 215, 96, 0.2);
+        }
+        .status-link {
+            color: #7ef2aa;
+        }
+        .settings-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.56);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+        .settings-modal.active {
+            display: flex;
+        }
+        .settings-dialog {
+            width: min(680px, 100%);
+            border: 1px solid #2f2f2f;
+            background: #171717;
+            border-radius: 14px;
+            padding: 14px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        }
+        .settings-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .settings-title {
+            font-size: 14px;
+            color: #f2f2f2;
+            margin: 0;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .settings-close {
+            border: none;
+            background: transparent;
+            color: #b3b3b3;
+            cursor: pointer;
+            padding: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .settings-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .settings-item.is-disabled {
+            opacity: 0.5;
+        }
+        .settings-item.full {
+            grid-column: span 2;
+        }
+        .settings-tip {
+            margin-top: 10px;
+            color: #9ddfb8;
+            font-size: 12px;
+            min-height: 18px;
+        }
+        .settings-tip.error {
+            color: #ff9aa6;
+        }
+        .settings-actions {
+            margin-top: 12px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        .settings-cancel,
+        .settings-confirm {
+            border: none;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .settings-cancel {
+            background: #334155;
+            color: #e2e8f0;
+        }
+        .settings-confirm {
+            background: #1ed760;
+            color: #0b0b0b;
+            font-weight: 700;
+        }
+        .icon {
+            width: 14px;
+            height: 14px;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .icon svg {
+            width: 14px;
+            height: 14px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .btn-icon {
+            width: 14px;
+            height: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: currentColor;
+        }
+        .btn-icon svg {
+            width: 14px;
+            height: 14px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .browser-name {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        @media (max-width: 1000px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+            .tree-list-root {
+                max-height: 260px;
+            }
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+            .settings-item.full {
+                grid-column: span 1;
+            }
+            .header-row {
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="workspace">
+        <aside class="tree-panel">
+            <div class="tree-header">
+                <div>
+                    <div class="tree-title">服务器目录树</div>
+                    <div class="tree-subtitle">实时读取服务器目录结构</div>
+                </div>
+                <button type="button" class="tree-btn" id="refreshTreeBtn">刷新</button>
+            </div>
+            <div class="tree-actions">
+                <button type="button" class="tree-btn" id="newFolderBtn"><span class="btn-icon" data-icon="folder-plus"></span>新建</button>
+                <button type="button" class="tree-btn" id="renameNodeBtn" disabled><span class="btn-icon" data-icon="edit"></span>重命名</button>
+                <button type="button" class="tree-btn" id="deleteNodeBtn" disabled><span class="btn-icon" data-icon="trash"></span>删除</button>
+            </div>
+            <div class="tree-guide">
+                <div class="tree-guide-title">快速提示</div>
+                单击节点可选中；目录可展开收起。<br>
+                拖拽节点可调整顺序或移动目录。<br>
+                根目录不可重命名和删除。
+            </div>
+            <div class="tree-metrics">
+                <span class="tree-chip" id="treeFolderCount">目录 0</span>
+                <span class="tree-chip" id="treeFileCount">文件 0</span>
+            </div>
+            <div class="tree-selection" id="treeSelectionInfo">当前选中: 根目录</div>
+            <div class="tree-upload-target">
+                <div class="tree-upload-row">
+                    <a id="treeUploadTargetLink" class="tree-upload-link" href="/" target="_blank" rel="noopener">当前选中链接: http://192.168.3.99/</a>
+                    <button type="button" class="tree-copy-btn" id="copyUploadPathBtn"><span class="btn-icon" data-icon="copy"></span>复制选中链接</button>
+                </div>
+            </div>
+            <div id="treeStatus" class="tree-status"></div>
+            <div id="treeRetryWrap" class="tree-retry">
+                <button type="button" class="tree-btn" id="retryTreeSyncBtn">重试同步</button>
+                <span id="treeRetryTrace"></span>
+            </div>
+            <ul class="tree-list tree-list-root" id="directoryTree">
+                <li class="tree-empty">目录加载中...</li>
+            </ul>
+        </aside>
+        <section class="main-panel">
+            <div class="header-row">
+                <h2><span class="btn-icon" data-icon="rocket"></span>uload_go · 一键部署到服务器</h2>
+                <button type="button" id="openSettingsBtn" class="icon-btn"><span class="btn-icon" data-icon="settings"></span>连接设置</button>
+            </div>
+            <div class="sub-title">单一入口支持点击 / 拖拽 / 粘贴上传</div>
+            <div class="info">
+                目标服务器: <strong id="infoHost">{{.Host}}:{{.Port}}</strong><br>
+                账号: <span id="infoUser">{{.User}}</span>
+            </div>
+            <div class="browser-panel">
+                <div class="browser-header">
+                    <div>
+                        <div class="browser-title">文件浏览器</div>
+                        <div class="browser-root" id="browserRootDir">根目录: /var/www/</div>
+                    </div>
+                    <div class="browser-controls">
+                        <select id="browserSortBy" class="browser-select">
+                            <option value="name">按名称</option>
+                            <option value="size">按大小</option>
+                            <option value="modified">按修改时间</option>
+                        </select>
+                        <select id="browserOrder" class="browser-select">
+                            <option value="asc">升序</option>
+                            <option value="desc">降序</option>
+                        </select>
+                        <button type="button" id="refreshBrowserBtn" class="browser-refresh">刷新(F5)</button>
+                    </div>
+                </div>
+                <div id="browserStatus" class="browser-status"></div>
+                <div class="browser-table-wrap" id="browserTableWrap">
+                    <div class="browser-empty">加载中...</div>
+                </div>
+            </div>
+            <form id="uploadForm">
+                <div class="form-group">
+                    <label for="targetDir">服务器目录 (默认: /var/www/)</label>
+                    <input type="text" id="targetDir" name="targetDir" placeholder="/var/www/" value="/var/www/">
+                </div>
+                <div class="upload-zone" id="uploadZone" tabindex="0">
+                    <div class="zone-title">统一上传入口</div>
+                    <div class="zone-tip">点击选择文件 / 文件夹，或将文件拖拽到这里，也支持直接粘贴截图、图片、附件。</div>
+                    <div class="zone-actions">
+                        <button type="button" class="zone-btn" id="pickFilesBtn">选择文件</button>
+                        <button type="button" class="zone-btn" id="pickFolderBtn">选择文件夹</button>
+                        <button type="button" class="zone-btn" id="clearQueueBtn">清空队列</button>
+                    </div>
+                    <input type="file" id="filePicker" class="hidden-input" multiple>
+                    <input type="file" id="folderPicker" class="hidden-input" webkitdirectory directory multiple>
+                </div>
+                <div class="queue-panel">
+                    <div class="queue-summary">
+                        <div class="queue-summary-text" id="queueSummaryText">队列为空，请添加待上传文件。</div>
+                        <div class="queue-progress-wrap">
+                            <div class="queue-progress" id="queueProgressBar"></div>
+                        </div>
+                    </div>
+                    <ul class="queue-list" id="queueList">
+                        <li class="queue-empty">暂无文件</li>
+                    </ul>
+                </div>
+                <button type="submit" id="submitBtn">上传部署</button>
+            </form>
+            <div id="statusMessage" class="status"></div>
+        </section>
+    </div>
+    <div class="version">
+        当前版本: {{.Version}}
+    </div>
+</div>
+<div id="settingsModal" class="settings-modal">
+    <div class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsDialogTitle">
+        <div class="settings-head">
+            <div class="settings-title" id="settingsDialogTitle"><span class="btn-icon" data-icon="settings"></span>服务器连接设置</div>
+            <button type="button" class="settings-close" id="closeSettingsBtn"><span class="btn-icon" data-icon="close"></span></button>
+        </div>
+        <div class="settings-grid">
+            <div class="settings-item full">
+                <label for="settingServerMode">服务器类型</label>
+                <select id="settingServerMode" class="browser-select">
+                    <option value="vps">远程服务器（SSH）</option>
+                    <option value="local">当前机器（本机）</option>
+                </select>
+            </div>
+            <div class="settings-item">
+                <label for="settingHost">主机地址</label>
+                <input type="text" id="settingHost" value="{{.Host}}" placeholder="192.168.3.99">
+            </div>
+            <div class="settings-item">
+                <label for="settingPort">SSH 端口</label>
+                <input type="text" id="settingPort" value="{{.Port}}" placeholder="22">
+            </div>
+            <div class="settings-item">
+                <label for="settingUser">用户名</label>
+                <input type="text" id="settingUser" value="{{.User}}" placeholder="root">
+            </div>
+            <div class="settings-item">
+                <label for="settingPass">密码</label>
+                <input type="text" id="settingPass" value="{{.Pass}}" placeholder="请输入密码">
+            </div>
+            <div class="settings-item full">
+                <label for="settingWebRoot">网站根目录</label>
+                <input type="text" id="settingWebRoot" value="{{.WebRoot}}" placeholder="/var/www">
+            </div>
+            <div class="settings-item full">
+                <label for="settingPublicBaseURL">公网访问前缀</label>
+                <input type="text" id="settingPublicBaseURL" value="{{.PublicBaseURL}}" placeholder="http://example.com">
+            </div>
+        </div>
+        <div class="settings-tip" id="settingsTip">已加载当前设置</div>
+        <div class="settings-actions">
+            <button type="button" class="settings-cancel" id="cancelSettingsBtn"><span class="btn-icon" data-icon="close"></span>取消</button>
+            <button type="button" class="settings-confirm" id="confirmSettingsBtn"><span class="btn-icon" data-icon="check"></span>确认保存</button>
+        </div>
+    </div>
+</div>
+<script>
+    const uploadForm = document.getElementById('uploadForm');
+    const targetDirInput = document.getElementById('targetDir');
+    const uploadZone = document.getElementById('uploadZone');
+    const filePicker = document.getElementById('filePicker');
+    const folderPicker = document.getElementById('folderPicker');
+    const pickFilesBtn = document.getElementById('pickFilesBtn');
+    const pickFolderBtn = document.getElementById('pickFolderBtn');
+    const clearQueueBtn = document.getElementById('clearQueueBtn');
+    const queueList = document.getElementById('queueList');
+    const queueSummaryText = document.getElementById('queueSummaryText');
+    const queueProgressBar = document.getElementById('queueProgressBar');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusMsg = document.getElementById('statusMessage');
+    const directoryTree = document.getElementById('directoryTree');
+    const refreshTreeBtn = document.getElementById('refreshTreeBtn');
+    const newFolderBtn = document.getElementById('newFolderBtn');
+    const renameNodeBtn = document.getElementById('renameNodeBtn');
+    const deleteNodeBtn = document.getElementById('deleteNodeBtn');
+    const treeStatus = document.getElementById('treeStatus');
+    const treeSelectionInfo = document.getElementById('treeSelectionInfo');
+    const treeUploadTargetLink = document.getElementById('treeUploadTargetLink');
+    const copyUploadPathBtn = document.getElementById('copyUploadPathBtn');
+    const treeRetryWrap = document.getElementById('treeRetryWrap');
+    const retryTreeSyncBtn = document.getElementById('retryTreeSyncBtn');
+    const treeRetryTrace = document.getElementById('treeRetryTrace');
+    const treeFolderCount = document.getElementById('treeFolderCount');
+    const treeFileCount = document.getElementById('treeFileCount');
+    const browserRootDir = document.getElementById('browserRootDir');
+    const browserSortBy = document.getElementById('browserSortBy');
+    const browserOrder = document.getElementById('browserOrder');
+    const refreshBrowserBtn = document.getElementById('refreshBrowserBtn');
+    const browserStatus = document.getElementById('browserStatus');
+    const browserTableWrap = document.getElementById('browserTableWrap');
+    const openSettingsBtn = document.getElementById('openSettingsBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const cancelSettingsBtn = document.getElementById('cancelSettingsBtn');
+    const confirmSettingsBtn = document.getElementById('confirmSettingsBtn');
+    const settingServerModeInput = document.getElementById('settingServerMode');
+    const settingHostInput = document.getElementById('settingHost');
+    const settingPortInput = document.getElementById('settingPort');
+    const settingUserInput = document.getElementById('settingUser');
+    const settingPassInput = document.getElementById('settingPass');
+    const settingWebRootInput = document.getElementById('settingWebRoot');
+    const settingPublicBaseURLInput = document.getElementById('settingPublicBaseURL');
+    const settingsTip = document.getElementById('settingsTip');
+    const infoHost = document.getElementById('infoHost');
+    const infoUser = document.getElementById('infoUser');
+
+    let queueItems = [];
+    let nextQueueId = 1;
+    let treeRoot = null;
+    let selectedNodePath = '';
+    let selectedNodeType = 'dir';
+    let dragNodePath = '';
+    let dropTargetPath = '';
+    let dropMode = '';
+    let pendingTreeRetry = null;
+    let serverMode = '{{.ServerMode}}' || 'vps';
+    let publicBaseURL = '{{.PublicBaseURL}}';
+    let webRootPath = '{{.WebRoot}}';
+    const expandedNodePaths = new Set(['']);
+    let treeBaseTargetDir = normalizeBaseTargetDir(targetDirInput.value || '/var/www/');
+    let browserSnapshot = '';
+    let browserWatchToken = 0;
+    let settingsSaveToken = 0;
+    let persistedSettings = collectSettingsPayload();
+
+    const ICON_SVG = {
+        settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7Z"></path><path d="M19.4 15a1 1 0 0 0 .2 1.1l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.1-.2 1 1 0 0 0-.6.9V20a2 2 0 1 1-4 0v-.2a1 1 0 0 0-.6-.9 1 1 0 0 0-1.1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0 .2-1.1 1 1 0 0 0-.9-.6H4a2 2 0 1 1 0-4h.2a1 1 0 0 0 .9-.6 1 1 0 0 0-.2-1.1l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1 1 0 0 0 1.1.2 1 1 0 0 0 .6-.9V4a2 2 0 1 1 4 0v.2a1 1 0 0 0 .6.9 1 1 0 0 0 1.1-.2l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1 1 0 0 0-.2 1.1 1 1 0 0 0 .9.6H20a2 2 0 1 1 0 4h-.2a1 1 0 0 0-.9.6Z"></path></svg>',
+        close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>',
+        check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 6-11 11-5-5"></path></svg>',
+        copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>',
+        rocket: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16.5c-1 1-1 2.5 0 3.5s2.5 1 3.5 0l2-2-3.5-3.5-2 2Z"></path><path d="M14 4 20 10"></path><path d="M10 14c4-4 8.5-8 10-10 0 3-1 7-5 11-2 2.1-4.4 2.7-6.2 2.8l-1.6-1.6C7.3 14.4 7.9 12 10 10Z"></path></svg>',
+        folder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"></path></svg>',
+        file: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path><path d="M14 2v6h6"></path></svg>',
+        image: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="1.5"></circle><path d="m21 15-4.5-4.5L7 20"></path></svg>',
+        video: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="12" rx="2"></rect><path d="m17 10 4-2v8l-4-2z"></path></svg>',
+        audio: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>',
+        archive: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"></path><path d="M10 12h4"></path></svg>',
+        globe: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path></svg>',
+        palette: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18h1a3 3 0 0 0 0-6h-2a2 2 0 0 1 0-4h6a4 4 0 0 0 4-4A8 8 0 0 0 12 3Z"></path></svg>',
+        code: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"></path></svg>',
+        text: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h16v3M12 4v16M8 20h8"></path></svg>',
+        pdf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path><path d="M14 2v6h6M8 15h8M8 11h4"></path></svg>',
+        package: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 4v12l-8 4-8-4V6l8-4Z"></path><path d="m4 6 8 4 8-4M12 10v12"></path></svg>',
+        'folder-plus': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v2"></path><path d="M3 11v6a2 2 0 0 0 2 2h7"></path><path d="M17 15v6M14 18h6"></path></svg>',
+        edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="m16.5 3.5 4 4L7 21H3v-4L16.5 3.5Z"></path></svg>',
+        trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path></svg>'
+    };
+
+    function iconSvg(name) {
+        return ICON_SVG[name] || ICON_SVG.file;
+    }
+
+    function applyIcons() {
+        const nodes = document.querySelectorAll('.btn-icon[data-icon]');
+        for (const node of nodes) {
+            const iconName = node.getAttribute('data-icon') || '';
+            node.innerHTML = iconSvg(iconName);
+        }
+    }
+
+    function iconHtml(name) {
+        return '<span class="icon">' + iconSvg(name) + '</span>';
+    }
+
+    function escapeHtml(value) {
+        return value
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#39;');
+    }
+
+    function normalizePath(path) {
+        return (path || '').replaceAll('\\', '/').replace(/^\/+/, '').replace(/\/+$/, '');
+    }
+
+    function getParentPath(path) {
+        const normalized = normalizePath(path);
+        if (!normalized || !normalized.includes('/')) {
+            return '';
+        }
+        return normalized.split('/').slice(0, -1).join('/');
+    }
+
+    function normalizeBaseTargetDir(rawValue) {
+        const fallback = '/var/www/';
+        let value = (rawValue || fallback).trim().replaceAll('\\', '/');
+        if (!value) {
+            value = fallback;
+        }
+        value = value.replace(/\/+$/, '');
+        if (!value) {
+            return '/';
+        }
+        if (!value.startsWith('/')) {
+            return '/' + value;
+        }
+        return value;
+    }
+
+    function setSettingsTip(message, isError) {
+        settingsTip.textContent = message;
+        settingsTip.className = isError ? 'settings-tip error' : 'settings-tip';
+    }
+
+    function openSettingsModal() {
+        if (!settingsModal) {
+            return;
+        }
+        settingsModal.classList.add('active');
+        if (settingServerModeInput) {
+            settingServerModeInput.focus();
+        }
+    }
+
+    function closeSettingsModal(resetChanges) {
+        if (!settingsModal) {
+            return;
+        }
+        if (resetChanges) {
+            applySettingsToPage(persistedSettings, false);
+            setSettingsTip('已取消修改', false);
+        }
+        settingsModal.classList.remove('active');
+    }
+
+    function collectSettingsPayload() {
+        return {
+            serverMode: (settingServerModeInput.value || '').trim() || 'vps',
+            host: (settingHostInput.value || '').trim(),
+            port: (settingPortInput.value || '').trim(),
+            user: (settingUserInput.value || '').trim(),
+            pass: settingPassInput.value || '',
+            webRoot: (settingWebRootInput.value || '').trim(),
+            publicBaseURL: (settingPublicBaseURLInput.value || '').trim()
+        };
+    }
+
+    function updateServerModeUI() {
+        const useLocal = (serverMode || 'vps') === 'local';
+        const vpsInputs = [settingHostInput, settingPortInput, settingUserInput, settingPassInput];
+        for (const input of vpsInputs) {
+            if (!input) {
+                continue;
+            }
+            input.disabled = useLocal;
+            const item = input.closest('.settings-item');
+            if (item) {
+                item.classList.toggle('is-disabled', useLocal);
+            }
+        }
+    }
+
+    function applySettingsToPage(settings, refreshData) {
+        if (!settings) {
+            return;
+        }
+        serverMode = (settings.serverMode || 'vps').toLowerCase() === 'local' ? 'local' : 'vps';
+        settingServerModeInput.value = serverMode;
+        settingHostInput.value = settings.host || '';
+        settingPortInput.value = settings.port || '';
+        settingUserInput.value = settings.user || '';
+        settingPassInput.value = settings.pass || '';
+        settingWebRootInput.value = settings.webRoot || '';
+        settingPublicBaseURLInput.value = settings.publicBaseURL || '';
+        publicBaseURL = settings.publicBaseURL || publicBaseURL;
+        webRootPath = normalizeBaseTargetDir(settings.webRoot || webRootPath || '/var/www');
+        treeBaseTargetDir = webRootPath;
+        targetDirInput.value = treeBaseTargetDir;
+        if (infoHost) {
+            infoHost.textContent = serverMode === 'local' ? '当前机器（本机）' : (settings.host || '') + ':' + (settings.port || '');
+        }
+        if (infoUser) {
+            infoUser.textContent = serverMode === 'local' ? '本机模式' : (settings.user || '');
+        }
+        updateServerModeUI();
+        if (!refreshData) {
+            return;
+        }
+        selectedNodePath = '';
+        selectedNodeType = 'dir';
+        expandedNodePaths.clear();
+        expandedNodePaths.add('');
+        updateTreeSelectionInfo();
+        refreshDirectoryTree(false);
+        refreshFileBrowser(false);
+        startBrowserWatcher();
+    }
+
+    async function saveSettings() {
+        const token = ++settingsSaveToken;
+        setSettingsTip('正在保存设置...', false);
+        try {
+            const response = await fetch('/api/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(collectSettingsPayload())
+            });
+            const payload = await response.json();
+            if (token !== settingsSaveToken) {
+                return;
+            }
+            if (!response.ok || !payload.success || !payload.settings) {
+                const message = payload && (payload.error || payload.message) ? (payload.error || payload.message) : '保存失败';
+                setSettingsTip('保存失败：' + message, true);
+                return;
+            }
+            applySettingsToPage(payload.settings, true);
+            persistedSettings = collectSettingsPayload();
+            setSettingsTip('设置已保存，下次打开会自动使用', false);
+            closeSettingsModal(false);
+        } catch (error) {
+            if (token !== settingsSaveToken) {
+                return;
+            }
+            setSettingsTip('保存失败，请检查服务状态', true);
+        }
+    }
+
+    async function loadSettings() {
+        try {
+            const response = await fetch('/api/settings', { method: 'GET' });
+            const payload = await response.json();
+            if (!response.ok || !payload.success || !payload.settings) {
+                setSettingsTip('加载设置失败，已使用当前页面默认值', true);
+                return;
+            }
+            applySettingsToPage(payload.settings, false);
+            persistedSettings = collectSettingsPayload();
+            setSettingsTip('已加载保存设置', false);
+        } catch (error) {
+            setSettingsTip('加载设置失败，已使用当前页面默认值', true);
+        }
+    }
+
+    function getSelectedUploadRelativeDir() {
+        if (!selectedNodePath) {
+            return '';
+        }
+        if (selectedNodeType === 'dir') {
+            return normalizePath(selectedNodePath);
+        }
+        return getParentPath(selectedNodePath);
+    }
+
+    function resolveSelectedUploadDirFromTreeBase() {
+        const baseDir = treeBaseTargetDir;
+        const relativeDir = getSelectedUploadRelativeDir();
+        if (!relativeDir) {
+            return baseDir;
+        }
+        if (baseDir === '/') {
+            return '/' + relativeDir;
+        }
+        return baseDir + '/' + relativeDir;
+    }
+
+    function buildUploadTargetDir() {
+        return normalizeBaseTargetDir(targetDirInput.value);
+    }
+
+    function buildUploadTargetLink(uploadDir) {
+        const base = (publicBaseURL || window.location.origin || '').replace(/\/+$/, '');
+        const normalizedWebRoot = normalizeBaseTargetDir(webRootPath || '/var/www');
+        const normalizedUploadDir = normalizeBaseTargetDir(uploadDir);
+        if (!base) {
+            return '/';
+        }
+        if (normalizedUploadDir === normalizedWebRoot) {
+            return base + '/';
+        }
+        if (normalizedUploadDir.startsWith(normalizedWebRoot + '/')) {
+            return base + normalizedUploadDir.slice(normalizedWebRoot.length);
+        }
+        return base + '/';
+    }
+
+    function buildSelectedNodeAbsolutePath() {
+        if (!selectedNodePath) {
+            return '';
+        }
+        const baseDir = treeBaseTargetDir;
+        const relativePath = normalizePath(selectedNodePath);
+        if (!relativePath) {
+            return '';
+        }
+        if (baseDir === '/') {
+            return '/' + relativePath;
+        }
+        return baseDir + '/' + relativePath;
+    }
+
+    function buildSelectedNodePublicLink() {
+        const selectedAbsolutePath = buildSelectedNodeAbsolutePath();
+        if (!selectedAbsolutePath) {
+            return buildUploadTargetLink(buildUploadTargetDir());
+        }
+        let result = buildUploadTargetLink(selectedAbsolutePath);
+        if (selectedNodeType === 'dir' && !result.endsWith('/')) {
+            result += '/';
+        }
+        return result;
+    }
+
+    function updateUploadTargetInfo() {
+        const uploadDir = selectedNodePath ? resolveSelectedUploadDirFromTreeBase() : treeBaseTargetDir;
+        targetDirInput.value = uploadDir;
+        const selectedLink = buildSelectedNodePublicLink();
+        treeUploadTargetLink.textContent = '当前选中链接: ' + selectedLink;
+        treeUploadTargetLink.href = selectedLink;
+        treeUploadTargetLink.title = '打开当前选中节点对应链接';
+        copyUploadPathBtn.title = selectedNodePath ? '复制当前选中节点链接地址' : '请先在左侧树中选中一个文件或目录';
+        if (selectedNodePath) {
+            copyUploadPathBtn.disabled = false;
+            return;
+        }
+        copyUploadPathBtn.disabled = true;
+        treeUploadTargetLink.textContent = '当前上传目录: ' + uploadDir;
+        treeUploadTargetLink.href = buildUploadTargetLink(uploadDir);
+    }
+
+    async function copyUploadPathToClipboard() {
+        if (!selectedNodePath) {
+            setTreeStatus('请先在左侧选择一个文件或目录', true);
+            return;
+        }
+        const selectedLink = buildSelectedNodePublicLink();
+        try {
+            await navigator.clipboard.writeText(selectedLink);
+            setTreeStatus('已复制选中链接: ' + selectedLink, false);
+        } catch (error) {
+            const temp = document.createElement('textarea');
+            temp.value = selectedLink;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            setTreeStatus('已复制选中链接: ' + selectedLink, false);
+        }
+    }
+
+    function setTreeStatus(message, isError) {
+        if (!message) {
+            treeStatus.className = 'tree-status';
+            treeStatus.textContent = '';
+            return;
+        }
+        treeStatus.className = isError ? 'tree-status error' : 'tree-status success';
+        treeStatus.textContent = message;
+    }
+
+    function setRetryState(visible, traceId) {
+        if (!visible) {
+            treeRetryWrap.className = 'tree-retry';
+            treeRetryTrace.textContent = '';
+            return;
+        }
+        treeRetryWrap.className = 'tree-retry active';
+        treeRetryTrace.textContent = traceId ? ('traceId: ' + traceId) : '';
+    }
+
+    function cloneTree(tree) {
+        if (!tree) {
+            return null;
+        }
+        return JSON.parse(JSON.stringify(tree));
+    }
+
+    function updateTreeSelectionInfo() {
+        if (!selectedNodePath) {
+            treeSelectionInfo.textContent = '当前选中: 根目录';
+            updateUploadTargetInfo();
+            updateTreeActionButtons();
+            return;
+        }
+        const typeLabel = selectedNodeType === 'dir' ? '目录' : '文件';
+        treeSelectionInfo.textContent = '当前选中: ' + typeLabel + ' / ' + selectedNodePath;
+        updateUploadTargetInfo();
+        updateTreeActionButtons();
+    }
+
+    function updateTreeActionButtons() {
+        const hasSelection = Boolean(selectedNodePath);
+        newFolderBtn.disabled = false;
+        renameNodeBtn.disabled = !hasSelection;
+        deleteNodeBtn.disabled = !hasSelection;
+    }
+
+    function calculateTreeStats(node) {
+        if (!node) {
+            return { dirs: 0, files: 0 };
+        }
+        let dirs = 0;
+        let files = 0;
+        if (node.path) {
+            if (node.type === 'dir') {
+                dirs += 1;
+            } else {
+                files += 1;
+            }
+        }
+        if (Array.isArray(node.children)) {
+            for (const child of node.children) {
+                const stats = calculateTreeStats(child);
+                dirs += stats.dirs;
+                files += stats.files;
+            }
+        }
+        return { dirs: dirs, files: files };
+    }
+
+    function updateTreeMetrics() {
+        const stats = calculateTreeStats(treeRoot);
+        treeFolderCount.textContent = '目录 ' + stats.dirs;
+        treeFileCount.textContent = '文件 ' + stats.files;
+    }
+
+    function findNodeByPath(node, targetPath) {
+        if (!node) {
+            return null;
+        }
+        const nodePath = normalizePath(node.path);
+        if (nodePath === targetPath) {
+            return node;
+        }
+        if (!Array.isArray(node.children)) {
+            return null;
+        }
+        for (const child of node.children) {
+            const found = findNodeByPath(child, targetPath);
+            if (found) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    function findNodeWithParent(node, targetPath, parent) {
+        if (!node) {
+            return null;
+        }
+        const currentPath = normalizePath(node.path);
+        if (currentPath === targetPath) {
+            return { node: node, parent: parent };
+        }
+        if (!Array.isArray(node.children)) {
+            return null;
+        }
+        for (const child of node.children) {
+            const found = findNodeWithParent(child, targetPath, node);
+            if (found) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    function createClientTraceId() {
+        const seed = Math.random().toString(16).slice(2, 10);
+        return 'tree-' + Date.now() + '-' + seed;
+    }
+
+    async function requestTreeMutation(endpoint, body, traceId) {
+        const requestTraceId = traceId || createClientTraceId();
+        try {
+            const resp = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Trace-Id': requestTraceId
+                },
+                body: JSON.stringify(body)
+            });
+            let payload = null;
+            try {
+                payload = await resp.json();
+            } catch (error) {
+                payload = null;
+            }
+            if (!resp.ok || !payload || !payload.success || !payload.tree) {
+                const message = payload && (payload.error || payload.message) ? (payload.error || payload.message) : '操作失败';
+                const payloadTraceId = payload && payload.traceId ? payload.traceId : requestTraceId;
+                return {
+                    ok: false,
+                    payload: payload,
+                    error: message,
+                    traceId: payloadTraceId
+                };
+            }
+            return {
+                ok: true,
+                payload: payload,
+                traceId: payload.traceId || requestTraceId
+            };
+        } catch (error) {
+            return {
+                ok: false,
+                payload: null,
+                error: '请求失败，请稍后重试',
+                traceId: requestTraceId
+            };
+        }
+    }
+
+    function applyLocalTreeMove(sourcePath, destinationPath, position) {
+        if (!treeRoot) {
+            return false;
+        }
+        const normalizedSource = normalizePath(sourcePath);
+        const normalizedDestination = normalizePath(destinationPath);
+        if (!normalizedSource) {
+            return false;
+        }
+        if (normalizedDestination === normalizedSource || normalizedDestination.startsWith(normalizedSource + '/')) {
+            return false;
+        }
+        const sourceInfo = findNodeWithParent(treeRoot, normalizedSource, null);
+        const destinationInfo = findNodeWithParent(treeRoot, normalizedDestination, null);
+        if (!sourceInfo || !sourceInfo.parent || !destinationInfo || !destinationInfo.node) {
+            return false;
+        }
+        if (destinationInfo.node.type !== 'dir') {
+            return false;
+        }
+        const sourceParent = sourceInfo.parent;
+        const sourceNode = sourceInfo.node;
+        const destinationNode = destinationInfo.node;
+        const sourceChildren = Array.isArray(sourceParent.children) ? sourceParent.children : [];
+        const sourceIndex = sourceChildren.findIndex((item) => normalizePath(item.path) === normalizedSource);
+        if (sourceIndex < 0) {
+            return false;
+        }
+        const sourceName = sourceNode.name || '';
+        if (sourceParent !== destinationNode) {
+            const nameConflict = (destinationNode.children || []).some((item) => (item.name || '') === sourceName);
+            if (nameConflict) {
+                return false;
+            }
+        }
+        sourceChildren.splice(sourceIndex, 1);
+        sourceParent.children = sourceChildren;
+        const destinationChildren = Array.isArray(destinationNode.children) ? destinationNode.children : [];
+        let nextPosition = Number.isFinite(position) ? position : destinationChildren.length;
+        if (nextPosition < 0) {
+            nextPosition = 0;
+        }
+        if (nextPosition > destinationChildren.length) {
+            nextPosition = destinationChildren.length;
+        }
+        if (sourceParent === destinationNode && sourceIndex < nextPosition) {
+            nextPosition -= 1;
+        }
+        destinationChildren.splice(nextPosition, 0, sourceNode);
+        destinationNode.children = destinationChildren;
+        const basePath = normalizePath(destinationNode.path);
+        const movedPath = basePath ? (basePath + '/' + sourceName) : sourceName;
+        rebuildNodePath(sourceNode, movedPath);
+        return true;
+    }
+
+    function rebuildNodePath(node, currentPath) {
+        if (!node) {
+            return;
+        }
+        node.path = currentPath;
+        if (!Array.isArray(node.children)) {
+            return;
+        }
+        for (const child of node.children) {
+            const nextPath = currentPath ? (currentPath + '/' + child.name) : child.name;
+            rebuildNodePath(child, nextPath);
+        }
+    }
+
+    function renderTreeNode(node, depth) {
+        const currentPath = normalizePath(node.path);
+        const isDir = node.type === 'dir';
+        const hasChildren = Array.isArray(node.children) && node.children.length > 0;
+        const expanded = isDir && expandedNodePaths.has(currentPath);
+        const isSelected = currentPath === selectedNodePath;
+        const isDragging = currentPath && currentPath === dragNodePath;
+        const isDropTarget = currentPath === dropTargetPath;
+        const icon = isDir ? iconHtml('folder') : iconHtml('file');
+        const label = node.name || '根目录';
+        const padding = 4 + depth * 16;
+        const toggleClass = hasChildren ? 'tree-toggle' : 'tree-toggle placeholder';
+        const toggleText = hasChildren ? (expanded ? '▾' : '▸') : '•';
+        const dragClass = isDragging ? ' dragging' : '';
+        const dropClass = isDropTarget && dropMode ? (' drop-' + dropMode) : '';
+        const canDrag = currentPath ? 'true' : 'false';
+        const row = '<div class="tree-row' + (isSelected ? ' selected' : '') + dragClass + dropClass + '" style="padding-left:' + padding + 'px" data-row-path="' + escapeHtml(currentPath) + '" draggable="' + canDrag + '">' +
+            '<button type="button" class="' + toggleClass + '" data-action="toggle" data-path="' + escapeHtml(currentPath) + '">' + toggleText + '</button>' +
+            '<button type="button" class="tree-label" data-action="select" data-path="' + escapeHtml(currentPath) + '" data-type="' + escapeHtml(node.type) + '">' + icon + escapeHtml(label) + '</button>' +
+            '</div>';
+        if (!hasChildren) {
+            return '<li class="tree-node">' + row + '</li>';
+        }
+        const childrenHtml = node.children.map((child) => renderTreeNode(child, depth + 1)).join('');
+        const displayStyle = expanded ? '' : ' style="display:none"';
+        return '<li class="tree-node">' + row + '<ul class="tree-children"' + displayStyle + '>' + childrenHtml + '</ul></li>';
+    }
+
+    function renderDirectoryTree() {
+        if (!treeRoot) {
+            directoryTree.innerHTML = '<li class="tree-empty">暂无目录结构</li>';
+            treeFolderCount.textContent = '目录 0';
+            treeFileCount.textContent = '文件 0';
+            updateTreeSelectionInfo();
+            return;
+        }
+        const selected = findNodeByPath(treeRoot, selectedNodePath);
+        if (!selected) {
+            selectedNodePath = '';
+            selectedNodeType = 'dir';
+        }
+        updateTreeMetrics();
+        updateTreeSelectionInfo();
+        directoryTree.innerHTML = renderTreeNode(treeRoot, 0);
+    }
+
+    function computeDropIntent(targetPath, targetType, targetElement, clientY) {
+        if (!targetPath) {
+            return { destinationPath: '', position: Number.MAX_SAFE_INTEGER, mode: 'inside' };
+        }
+        const targetRect = targetElement.getBoundingClientRect();
+        let mode = 'inside';
+        if (targetType !== 'dir') {
+            mode = clientY < (targetRect.top + targetRect.height / 2) ? 'before' : 'after';
+        } else {
+            const topThreshold = targetRect.top + targetRect.height * 0.25;
+            const bottomThreshold = targetRect.bottom - targetRect.height * 0.25;
+            if (clientY <= topThreshold) {
+                mode = 'before';
+            } else if (clientY >= bottomThreshold) {
+                mode = 'after';
+            }
+        }
+        if (mode === 'inside' && targetType !== 'dir') {
+            mode = 'after';
+        }
+        if (mode === 'inside') {
+            const parentNode = findNodeByPath(treeRoot, targetPath);
+            const childCount = parentNode && Array.isArray(parentNode.children) ? parentNode.children.length : 0;
+            return { destinationPath: targetPath, position: childCount, mode: mode };
+        }
+        const parentPath = getParentPath(targetPath);
+        const parentNode = findNodeByPath(treeRoot, parentPath);
+        const siblings = parentNode && Array.isArray(parentNode.children) ? parentNode.children : [];
+        const targetIndex = siblings.findIndex((item) => normalizePath(item.path) === targetPath);
+        if (targetIndex < 0) {
+            return null;
+        }
+        const position = mode === 'before' ? targetIndex : targetIndex + 1;
+        return { destinationPath: parentPath, position: position, mode: mode };
+    }
+
+    async function commitTreeMove(movePayload, previousTree, attempt) {
+        const nextAttempt = attempt || 1;
+        const requestTraceId = createClientTraceId();
+        const result = await requestTreeMutation('/api/tree/move', movePayload, requestTraceId);
+        if (result.ok) {
+            treeRoot = result.payload.tree;
+            dropTargetPath = '';
+            dropMode = '';
+            pendingTreeRetry = null;
+            setRetryState(false);
+            expandedNodePaths.add('');
+            expandedNodePaths.add(normalizePath(movePayload.destinationPath || ''));
+            renderDirectoryTree();
+            const syncText = result.payload.syncStatus || 'synced';
+            setTreeStatus('目录变更已同步，状态: ' + syncText, false);
+            return true;
+        }
+        if (nextAttempt < 3) {
+            setTreeStatus('同步失败，正在重试 (' + nextAttempt + '/2)... traceId: ' + result.traceId, true);
+            return commitTreeMove(movePayload, previousTree, nextAttempt + 1);
+        }
+        treeRoot = previousTree;
+        dropTargetPath = '';
+        dropMode = '';
+        pendingTreeRetry = {
+            payload: movePayload
+        };
+        renderDirectoryTree();
+        setRetryState(true, result.traceId);
+        setTreeStatus('同步失败，已回滚本地变更，请点击重试', true);
+        return false;
+    }
+
+    async function refreshDirectoryTree(showStatus) {
+        const targetDirValue = treeBaseTargetDir;
+        const query = '/api/tree?targetDir=' + encodeURIComponent(targetDirValue);
+        try {
+            const resp = await fetch(query, { method: 'GET' });
+            const payload = await resp.json();
+            if (!resp.ok || !payload.success || !payload.tree) {
+                const msg = payload && (payload.error || payload.message) ? (payload.error || payload.message) : '加载目录树失败';
+                setTreeStatus(msg, true);
+                return;
+            }
+            treeRoot = payload.tree;
+            pendingTreeRetry = null;
+            setRetryState(false);
+            expandedNodePaths.add('');
+            renderDirectoryTree();
+            if (showStatus) {
+                setTreeStatus('服务器目录树已刷新', false);
+            } else {
+                setTreeStatus('', false);
+            }
+        } catch (error) {
+            setTreeStatus('服务器目录树加载失败，请检查网络或 SSH 配置', true);
+        }
+    }
+
+    async function mutateDirectoryTree(endpoint, body, successMessage) {
+        const result = await requestTreeMutation(endpoint, body);
+        if (!result.ok) {
+            setRetryState(false);
+            setTreeStatus(result.error + (result.traceId ? ' (traceId: ' + result.traceId + ')' : ''), true);
+            return false;
+        }
+        const payload = result.payload;
+        treeRoot = payload.tree;
+        expandedNodePaths.add('');
+        if (body.parentPath) {
+            expandedNodePaths.add(normalizePath(body.parentPath));
+        }
+        if (body.path) {
+            expandedNodePaths.add(getParentPath(normalizePath(body.path)));
+        }
+        renderDirectoryTree();
+        setRetryState(false);
+        const syncSuffix = payload.syncStatus ? ('，状态: ' + payload.syncStatus) : '';
+        setTreeStatus(successMessage + syncSuffix, false);
+        return true;
+    }
+
+    function formatSize(size) {
+        if (size < 1024) {
+            return size + ' B';
+        }
+        if (size < 1024 * 1024) {
+            return (size / 1024).toFixed(1) + ' KB';
+        }
+        if (size < 1024 * 1024 * 1024) {
+            return (size / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+        return (size / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+    }
+
+    function setBrowserStatus(message, type) {
+        if (!message) {
+            browserStatus.className = 'browser-status';
+            browserStatus.textContent = '';
+            return;
+        }
+        browserStatus.className = 'browser-status show ' + type;
+        browserStatus.textContent = message;
+    }
+
+    function formatBrowserTime(value) {
+        if (!value) {
+            return '-';
+        }
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) {
+            return value;
+        }
+        return date.toLocaleString('zh-CN', { hour12: false });
+    }
+
+    function renderFileBrowser(items) {
+        if (!Array.isArray(items) || items.length === 0) {
+            browserTableWrap.innerHTML = '<div class="browser-empty">当前目录为空</div>';
+            return;
+        }
+        const rows = items.map((item) => {
+            const safeName = escapeHtml(item.name || '');
+            const safeType = escapeHtml(item.type || 'file');
+            const safeIcon = iconHtml(item.icon || 'package');
+            const modified = escapeHtml(formatBrowserTime(item.modifiedAt));
+            const sizeText = item.type === 'folder' ? '-' : formatSize(Number(item.size) || 0);
+            return '<tr>' +
+                '<td class="browser-name">' + safeIcon + safeName + '</td>' +
+                '<td>' + safeType + '</td>' +
+                '<td>' + escapeHtml(sizeText) + '</td>' +
+                '<td>' + modified + '</td>' +
+                '</tr>';
+        }).join('');
+        browserTableWrap.innerHTML = '<table class="browser-table">' +
+            '<thead><tr><th>名称</th><th>类型</th><th>大小</th><th>最后修改时间</th></tr></thead>' +
+            '<tbody>' + rows + '</tbody></table>';
+    }
+
+    async function fetchFileBrowser(waitForChange) {
+        const targetDirValue = targetDirInput.value || '/var/www/';
+        const sortBy = browserSortBy.value || 'name';
+        const order = browserOrder.value || 'asc';
+        const params = new URLSearchParams();
+        params.set('targetDir', targetDirValue);
+        params.set('sortBy', sortBy);
+        params.set('order', order);
+        if (waitForChange && browserSnapshot) {
+            params.set('since', browserSnapshot);
+            params.set('waitSec', '15');
+        }
+        const resp = await fetch('/api/files?' + params.toString(), { method: 'GET' });
+        const payload = await resp.json();
+        if (!resp.ok || !payload.success) {
+            const message = payload && (payload.error || payload.message) ? (payload.error || payload.message) : '文件列表加载失败';
+            throw new Error(message);
+        }
+        return payload;
+    }
+
+    async function refreshFileBrowser(showStatus) {
+        browserRootDir.textContent = '根目录: ' + (targetDirInput.value || '/var/www/');
+        setBrowserStatus('正在加载文件列表...', 'loading');
+        try {
+            const payload = await fetchFileBrowser(false);
+            browserSnapshot = payload.snapshot || '';
+            renderFileBrowser(payload.items || []);
+            if (showStatus) {
+                if (payload.message) {
+                    setBrowserStatus(payload.message, '');
+                } else {
+                    setBrowserStatus('文件列表已刷新', '');
+                }
+            } else {
+                setBrowserStatus('', '');
+            }
+            return true;
+        } catch (error) {
+            renderFileBrowser([]);
+            setBrowserStatus(error.message, 'error');
+            return false;
+        }
+    }
+
+    function startBrowserWatcher() {
+        browserWatchToken += 1;
+        const currentToken = browserWatchToken;
+        const loop = async () => {
+            while (currentToken === browserWatchToken) {
+                if (!browserSnapshot) {
+                    await new Promise((resolve) => setTimeout(resolve, 1000));
+                    continue;
+                }
+                try {
+                    const payload = await fetchFileBrowser(true);
+                    if (currentToken !== browserWatchToken) {
+                        return;
+                    }
+                    const snapshot = payload.snapshot || '';
+                    if (snapshot !== browserSnapshot) {
+                        browserSnapshot = snapshot;
+                        renderFileBrowser(payload.items || []);
+                        setBrowserStatus('检测到目录变化，列表已实时更新', '');
+                    }
+                } catch (error) {
+                    if (currentToken !== browserWatchToken) {
+                        return;
+                    }
+                    setBrowserStatus('实时监听失败，自动重试中: ' + error.message, 'error');
+                    await new Promise((resolve) => setTimeout(resolve, 2000));
+                }
+            }
+        };
+        loop();
+    }
+
+    function renderQueue() {
+        if (queueItems.length === 0) {
+            queueList.innerHTML = '<li class="queue-empty">暂无文件</li>';
+            queueSummaryText.textContent = '队列为空，请添加待上传文件。';
+            queueProgressBar.style.width = '0%';
+            return;
+        }
+
+        const total = queueItems.length;
+        const success = queueItems.filter((item) => item.status === 'success').length;
+        const failed = queueItems.filter((item) => item.status === 'failed').length;
+        const uploading = queueItems.filter((item) => item.status === 'uploading').length;
+        const queued = queueItems.filter((item) => item.status === 'queued').length;
+        const overallProgress = queueItems.reduce((sum, item) => sum + item.progress, 0) / total;
+        queueSummaryText.textContent = '总数 ' + total + ' | 排队 ' + queued + ' | 上传中 ' + uploading + ' | 成功 ' + success + ' | 失败 ' + failed;
+        queueProgressBar.style.width = Math.min(100, Math.max(0, overallProgress)).toFixed(2) + '%';
+
+        queueList.innerHTML = queueItems.map((item) => {
+            const title = escapeHtml(item.relativePath);
+            const state = item.status === 'queued'
+                ? '待上传'
+                : item.status === 'uploading'
+                    ? '上传中'
+                    : item.status === 'success'
+                        ? '成功'
+                        : '失败';
+            const suffix = item.error ? ' · ' + escapeHtml(item.error) : '';
+            return '<li class="queue-item">' +
+                '<div class="queue-item-top">' +
+                '<div class="queue-name">' + title + '（' + formatSize(item.file.size) + '）</div>' +
+                '<div class="queue-state">' + state + suffix + '</div>' +
+                '</div>' +
+                '<div class="queue-item-bar"><div class="queue-item-progress" style="width:' + item.progress.toFixed(2) + '%"></div></div>' +
+                '</li>';
+        }).join('');
+    }
+
+    function queueKey(item) {
+        return item.relativePath + '::' + item.file.size + '::' + item.file.lastModified;
+    }
+
+    function addQueueItems(items) {
+        const existing = new Set(queueItems.map((item) => queueKey(item)));
+        let added = 0;
+        for (const item of items) {
+            if (!item || !item.file) {
+                continue;
+            }
+            const relativePath = (item.relativePath || item.file.webkitRelativePath || item.file.name || '').trim();
+            if (!relativePath) {
+                continue;
+            }
+            const normalizedPath = relativePath.replaceAll('\\', '/').replace(/^\/+/, '');
+            const queueItem = {
+                id: nextQueueId++,
+                file: item.file,
+                relativePath: normalizedPath,
+                status: 'queued',
+                progress: 0,
+                error: ''
+            };
+            const key = queueKey(queueItem);
+            if (existing.has(key)) {
+                continue;
+            }
+            existing.add(key);
+            queueItems.push(queueItem);
+            added += 1;
+        }
+        renderQueue();
+        if (added > 0) {
+            statusMsg.className = 'status success';
+            statusMsg.textContent = '已加入队列 ' + added + ' 个文件';
+        } else if (items.length > 0) {
+            statusMsg.className = 'status error';
+            statusMsg.textContent = '未发现可新增文件，可能与队列重复';
+        }
+    }
+
+    function readEntryFile(entry, prefix) {
+        return new Promise((resolve) => {
+            entry.file((file) => {
+                resolve([{ file: file, relativePath: prefix + entry.name }]);
+            }, () => {
+                resolve([]);
+            });
+        });
+    }
+
+    function readDirectoryEntries(reader) {
+        return new Promise((resolve) => {
+            reader.readEntries((entries) => resolve(entries || []), () => resolve([]));
+        });
+    }
+
+    async function readEntryTree(entry, prefix) {
+        if (!entry) {
+            return [];
+        }
+        if (entry.isFile) {
+            return readEntryFile(entry, prefix);
+        }
+        if (!entry.isDirectory) {
+            return [];
+        }
+        const reader = entry.createReader();
+        const allEntries = [];
+        while (true) {
+            const chunk = await readDirectoryEntries(reader);
+            if (chunk.length === 0) {
+                break;
+            }
+            allEntries.push(...chunk);
+        }
+        const result = [];
+        const nextPrefix = prefix + entry.name + '/';
+        for (const child of allEntries) {
+            const childItems = await readEntryTree(child, nextPrefix);
+            result.push(...childItems);
+        }
+        return result;
+    }
+
+    async function collectDroppedItems(dataTransfer) {
+        const result = [];
+        const entryItems = [];
+        if (dataTransfer && dataTransfer.items) {
+            for (const item of dataTransfer.items) {
+                if (item.kind !== 'file') {
+                    continue;
+                }
+                if (typeof item.webkitGetAsEntry === 'function') {
+                    const entry = item.webkitGetAsEntry();
+                    if (entry) {
+                        entryItems.push(entry);
+                        continue;
+                    }
+                }
+                const rawFile = item.getAsFile();
+                if (rawFile) {
+                    result.push({ file: rawFile, relativePath: rawFile.name });
+                }
+            }
+        }
+        for (const entry of entryItems) {
+            const items = await readEntryTree(entry, '');
+            result.push(...items);
+        }
+        if (result.length > 0) {
+            return result;
+        }
+        if (dataTransfer && dataTransfer.files) {
+            for (const file of dataTransfer.files) {
+                result.push({
+                    file: file,
+                    relativePath: file.webkitRelativePath || file.name
+                });
+            }
+        }
+        return result;
+    }
+
+    function collectInputItems(fileList) {
+        const items = [];
+        for (const file of fileList) {
+            items.push({
+                file: file,
+                relativePath: file.webkitRelativePath || file.name
+            });
+        }
+        return items;
+    }
+
+    function applyUploadProgress(loaded, total) {
+        if (queueItems.length === 0 || total <= 0) {
+            return;
+        }
+        const totalBytes = queueItems.reduce((sum, item) => sum + item.file.size, 0);
+        if (totalBytes <= 0) {
+            return;
+        }
+        let estimated = Math.min(totalBytes, (loaded / total) * totalBytes);
+        for (const item of queueItems) {
+            const fileSize = item.file.size;
+            if (estimated >= fileSize) {
+                item.progress = 100;
+                if (item.status !== 'success') {
+                    item.status = 'uploading';
+                }
+                estimated -= fileSize;
+                continue;
+            }
+            if (estimated > 0) {
+                item.progress = Math.max(item.progress, (estimated / fileSize) * 100);
+                item.status = 'uploading';
+                estimated = 0;
+            } else if (item.status !== 'success') {
+                item.status = 'queued';
+            }
+        }
+        renderQueue();
+    }
+
+    function markAllPendingAsFailed(message) {
+        for (const item of queueItems) {
+            if (item.status !== 'success') {
+                item.status = 'failed';
+                item.progress = item.progress > 0 ? item.progress : 0;
+                item.error = message;
+            }
+        }
+        renderQueue();
+    }
+
+    function markAllSuccess() {
+        for (const item of queueItems) {
+            item.status = 'success';
+            item.progress = 100;
+            item.error = '';
+        }
+        renderQueue();
+    }
+
+    function applyServerItemStatus(payload) {
+        if (!payload || !Array.isArray(payload.items)) {
+            return;
+        }
+        const statusMap = new Map();
+        for (const item of payload.items) {
+            if (item && item.relativePath) {
+                statusMap.set(item.relativePath.replaceAll('\\', '/'), item);
+            }
+        }
+        for (const localItem of queueItems) {
+            const serverItem = statusMap.get(localItem.relativePath);
+            if (!serverItem) {
+                continue;
+            }
+            if (serverItem.status === 'success') {
+                localItem.status = 'success';
+                localItem.progress = 100;
+                localItem.error = '';
+                continue;
+            }
+            if (serverItem.status === 'failed') {
+                localItem.status = 'failed';
+                localItem.error = serverItem.message || '上传失败';
+            }
+        }
+    }
+
+    function resetPickers() {
+        filePicker.value = '';
+        folderPicker.value = '';
+    }
+
+    refreshTreeBtn.addEventListener('click', () => {
+        refreshDirectoryTree(true);
+    });
+
+    copyUploadPathBtn.addEventListener('click', () => {
+        copyUploadPathToClipboard();
+    });
+
+    newFolderBtn.addEventListener('click', async () => {
+        const folderName = window.prompt('请输入新建文件夹名称');
+        if (!folderName) {
+            return;
+        }
+        const targetDirValue = treeBaseTargetDir;
+        const parentPath = selectedNodeType === 'dir' ? selectedNodePath : getParentPath(selectedNodePath);
+        const ok = await mutateDirectoryTree('/api/tree/folder', {
+            targetDir: targetDirValue,
+            parentPath: parentPath,
+            name: folderName
+        }, '新建文件夹成功');
+        if (ok) {
+            const nextPath = normalizePath(parentPath ? (parentPath + '/' + folderName) : folderName);
+            selectedNodePath = nextPath;
+            selectedNodeType = 'dir';
+            expandedNodePaths.add(parentPath);
+            renderDirectoryTree();
+        }
+    });
+
+    renameNodeBtn.addEventListener('click', async () => {
+        if (!selectedNodePath) {
+            setTreeStatus('请先选择需要重命名的节点', true);
+            return;
+        }
+        const nextName = window.prompt('请输入新名称');
+        if (!nextName) {
+            return;
+        }
+        const targetDirValue = treeBaseTargetDir;
+        const oldParent = getParentPath(selectedNodePath);
+        const ok = await mutateDirectoryTree('/api/tree/rename', {
+            targetDir: targetDirValue,
+            path: selectedNodePath,
+            newName: nextName
+        }, '重命名成功');
+        if (ok) {
+            selectedNodePath = normalizePath(oldParent ? (oldParent + '/' + nextName) : nextName);
+            renderDirectoryTree();
+        }
+    });
+
+    deleteNodeBtn.addEventListener('click', async () => {
+        if (!selectedNodePath) {
+            setTreeStatus('根目录不支持删除，请先选择其他节点', true);
+            return;
+        }
+        const confirmed = window.confirm('确定删除 "' + selectedNodePath + '" 吗？');
+        if (!confirmed) {
+            return;
+        }
+        const targetDirValue = treeBaseTargetDir;
+        const parentPath = getParentPath(selectedNodePath);
+        const ok = await mutateDirectoryTree('/api/tree/delete', {
+            targetDir: targetDirValue,
+            path: selectedNodePath
+        }, '删除成功');
+        if (ok) {
+            selectedNodePath = parentPath;
+            selectedNodeType = 'dir';
+            renderDirectoryTree();
+        }
+    });
+
+    directoryTree.addEventListener('click', (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) {
+            return;
+        }
+        const action = target.dataset.action;
+        if (!action) {
+            return;
+        }
+        const nodePath = normalizePath(target.dataset.path || '');
+        if (action === 'toggle') {
+            if (expandedNodePaths.has(nodePath)) {
+                expandedNodePaths.delete(nodePath);
+            } else {
+                expandedNodePaths.add(nodePath);
+            }
+            renderDirectoryTree();
+            return;
+        }
+        if (action === 'select') {
+            selectedNodePath = nodePath;
+            selectedNodeType = target.dataset.type || 'dir';
+            if (selectedNodeType === 'dir') {
+                expandedNodePaths.add(nodePath);
+            }
+            renderDirectoryTree();
+        }
+    });
+
+    directoryTree.addEventListener('dragstart', (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) {
+            return;
+        }
+        const row = target.closest('.tree-row');
+        if (!(row instanceof HTMLElement)) {
+            return;
+        }
+        const path = normalizePath(row.dataset.rowPath || '');
+        if (!path) {
+            event.preventDefault();
+            return;
+        }
+        dragNodePath = path;
+        dropTargetPath = '';
+        dropMode = '';
+        if (event.dataTransfer) {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', path);
+        }
+        renderDirectoryTree();
+    });
+
+    directoryTree.addEventListener('dragend', () => {
+        dragNodePath = '';
+        dropTargetPath = '';
+        dropMode = '';
+        renderDirectoryTree();
+    });
+
+    directoryTree.addEventListener('dragover', (event) => {
+        if (!dragNodePath) {
+            return;
+        }
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) {
+            return;
+        }
+        const row = target.closest('.tree-row');
+        if (!(row instanceof HTMLElement)) {
+            return;
+        }
+        const label = row.querySelector('.tree-label');
+        const targetPath = normalizePath(row.dataset.rowPath || '');
+        const targetType = label instanceof HTMLElement ? (label.dataset.type || 'dir') : 'dir';
+        const intent = computeDropIntent(targetPath, targetType, row, event.clientY);
+        if (!intent) {
+            return;
+        }
+        if (intent.destinationPath === dragNodePath || intent.destinationPath.startsWith(dragNodePath + '/')) {
+            return;
+        }
+        event.preventDefault();
+        dropTargetPath = targetPath;
+        dropMode = intent.mode;
+        if (event.dataTransfer) {
+            event.dataTransfer.dropEffect = 'move';
+        }
+        renderDirectoryTree();
+    });
+
+    directoryTree.addEventListener('drop', async (event) => {
+        if (!dragNodePath) {
+            return;
+        }
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) {
+            return;
+        }
+        const row = target.closest('.tree-row');
+        if (!(row instanceof HTMLElement)) {
+            return;
+        }
+        const label = row.querySelector('.tree-label');
+        const targetPath = normalizePath(row.dataset.rowPath || '');
+        const targetType = label instanceof HTMLElement ? (label.dataset.type || 'dir') : 'dir';
+        const intent = computeDropIntent(targetPath, targetType, row, event.clientY);
+        if (!intent) {
+            return;
+        }
+        event.preventDefault();
+        if (intent.destinationPath === dragNodePath || intent.destinationPath.startsWith(dragNodePath + '/')) {
+            setTreeStatus('不能移动到当前节点或其子节点下', true);
+            dragNodePath = '';
+            dropTargetPath = '';
+            dropMode = '';
+            renderDirectoryTree();
+            return;
+        }
+        const previousTree = cloneTree(treeRoot);
+        const applied = applyLocalTreeMove(dragNodePath, intent.destinationPath, intent.position);
+        if (!applied) {
+            setTreeStatus('本地调整失败，请刷新目录树后重试', true);
+            dragNodePath = '';
+            dropTargetPath = '';
+            dropMode = '';
+            renderDirectoryTree();
+            return;
+        }
+        const targetDirValue = treeBaseTargetDir;
+        const movePayload = {
+            targetDir: targetDirValue,
+            path: dragNodePath,
+            destinationPath: intent.destinationPath,
+            position: intent.position
+        };
+        dragNodePath = '';
+        dropTargetPath = '';
+        dropMode = '';
+        setRetryState(false);
+        renderDirectoryTree();
+        setTreeStatus('目录变更同步中...', false);
+        await commitTreeMove(movePayload, previousTree, 1);
+    });
+
+    retryTreeSyncBtn.addEventListener('click', async () => {
+        if (!pendingTreeRetry || !pendingTreeRetry.payload) {
+            return;
+        }
+        const payload = pendingTreeRetry.payload;
+        const previousTree = cloneTree(treeRoot);
+        const applied = applyLocalTreeMove(payload.path, payload.destinationPath, payload.position);
+        if (!applied) {
+            setTreeStatus('重试前本地调整失败，请刷新目录树后再试', true);
+            return;
+        }
+        setRetryState(false);
+        renderDirectoryTree();
+        setTreeStatus('正在重试同步目录变更...', false);
+        await commitTreeMove(payload, previousTree, 1);
+    });
+
+    targetDirInput.addEventListener('change', () => {
+        treeBaseTargetDir = normalizeBaseTargetDir(targetDirInput.value);
+        targetDirInput.value = treeBaseTargetDir;
+        selectedNodePath = '';
+        selectedNodeType = 'dir';
+        expandedNodePaths.clear();
+        expandedNodePaths.add('');
+        updateTreeSelectionInfo();
+        refreshDirectoryTree(false);
+        refreshFileBrowser(false);
+        startBrowserWatcher();
+    });
+
+    openSettingsBtn.addEventListener('click', () => {
+        applySettingsToPage(persistedSettings, false);
+        setSettingsTip('请修改后点击确认保存', false);
+        openSettingsModal();
+    });
+    settingServerModeInput.addEventListener('change', () => {
+        serverMode = (settingServerModeInput.value || 'vps').toLowerCase() === 'local' ? 'local' : 'vps';
+        updateServerModeUI();
+        setSettingsTip(serverMode === 'local' ? '当前使用本机模式，无需填写 SSH 信息' : '当前使用服务器模式，请填写 SSH 连接信息', false);
+    });
+
+    closeSettingsBtn.addEventListener('click', () => {
+        closeSettingsModal(true);
+    });
+
+    cancelSettingsBtn.addEventListener('click', () => {
+        closeSettingsModal(true);
+    });
+
+    settingsModal.addEventListener('click', (event) => {
+        if (event.target === settingsModal) {
+            closeSettingsModal(true);
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && settingsModal.classList.contains('active')) {
+            closeSettingsModal(true);
+        }
+    });
+
+    confirmSettingsBtn.addEventListener('click', () => {
+        saveSettings();
+    });
+
+    refreshBrowserBtn.addEventListener('click', () => {
+        refreshFileBrowser(true);
+    });
+
+    browserSortBy.addEventListener('change', () => {
+        refreshFileBrowser(true);
+    });
+
+    browserOrder.addEventListener('change', () => {
+        refreshFileBrowser(true);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'F5') {
+            return;
+        }
+        event.preventDefault();
+        refreshDirectoryTree(true);
+        refreshFileBrowser(true);
+    });
+
+    pickFilesBtn.addEventListener('click', () => filePicker.click());
+    pickFolderBtn.addEventListener('click', () => folderPicker.click());
+    clearQueueBtn.addEventListener('click', () => {
+        queueItems = [];
+        renderQueue();
+        statusMsg.className = 'status';
+        statusMsg.style.display = 'none';
+    });
+
+    filePicker.addEventListener('change', () => {
+        addQueueItems(collectInputItems(filePicker.files));
+        resetPickers();
+    });
+    folderPicker.addEventListener('change', () => {
+        addQueueItems(collectInputItems(folderPicker.files));
+        resetPickers();
+    });
+
+    uploadZone.addEventListener('dragenter', (event) => {
+        event.preventDefault();
+        uploadZone.classList.add('active');
+    });
+    uploadZone.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        uploadZone.classList.add('active');
+    });
+    uploadZone.addEventListener('dragleave', (event) => {
+        if (!uploadZone.contains(event.relatedTarget)) {
+            uploadZone.classList.remove('active');
+        }
+    });
+    uploadZone.addEventListener('drop', async (event) => {
+        event.preventDefault();
+        uploadZone.classList.remove('active');
+        const items = await collectDroppedItems(event.dataTransfer);
+        addQueueItems(items);
+    });
+
+    document.addEventListener('paste', (event) => {
+        const clip = event.clipboardData;
+        if (!clip || !clip.items) {
+            return;
+        }
+        const pastedItems = [];
+        const stamp = Date.now();
+        for (const item of clip.items) {
+            if (item.kind !== 'file') {
+                continue;
+            }
+            const file = item.getAsFile();
+            if (!file) {
+                continue;
+            }
+            const base = file.name && file.name.trim() ? file.name : ('pasted-' + stamp);
+            pastedItems.push({
+                file: file,
+                relativePath: 'clipboard/' + stamp + '-' + base
+            });
+        }
+        if (pastedItems.length > 0) {
+            addQueueItems(pastedItems);
+        }
+    });
+
+    uploadForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        queueItems = queueItems.filter((item) => item.status !== 'success');
+        renderQueue();
+        if (queueItems.length === 0) {
+            statusMsg.className = 'status error';
+            statusMsg.textContent = '没有待上传文件，请先加入新文件（已成功文件不会重复上传）';
+            return;
+        }
+
+        const targetDirValue = buildUploadTargetDir();
+        const formData = new FormData();
+        formData.append('targetDir', targetDirValue);
+        for (const item of queueItems) {
+            item.status = 'queued';
+            item.progress = 0;
+            item.error = '';
+            formData.append('files', item.file, item.file.name);
+            formData.append('relativePaths', item.relativePath);
+        }
+        renderQueue();
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = '正在上传部署中...';
+        statusMsg.className = 'status';
+        statusMsg.style.display = '';
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/upload', true);
+        xhr.timeout = 600000;
+        xhr.upload.onprogress = function(progressEvent) {
+            if (progressEvent.lengthComputable) {
+                applyUploadProgress(progressEvent.loaded, progressEvent.total);
+            }
+        };
+        xhr.onload = function() {
+            submitBtn.disabled = false;
+            submitBtn.textContent = '上传部署';
+            let payload = null;
+            try {
+                payload = JSON.parse(xhr.responseText);
+            } catch (error) {
+                payload = null;
+            }
+            if (xhr.status === 200 && payload && payload.success && (payload.fileUrl || payload.url)) {
+                applyServerItemStatus(payload);
+                markAllSuccess();
+                refreshDirectoryTree(false);
+                refreshFileBrowser(false);
+                const fileUrl = payload.fileUrl || payload.url;
+                const traceInfo = payload.traceId ? '<br><br>traceId: ' + payload.traceId : '';
+                const countText = payload.count ? '共上传 ' + payload.count + ' 个文件<br><br>' : '';
+                const uploadDirText = '上传目录: ' + targetDirValue + '<br><br>';
+                statusMsg.innerHTML = '上传成功！<br><br>' +
+                    uploadDirText +
+                    countText +
+                    '<a href="' + fileUrl + '" target="_blank" class="status-link">点击这里访问最终页面</a>' +
+                    '<br><br><button type="button" class="copy-btn" onclick="navigator.clipboard.writeText(\'' + fileUrl + '\').then(()=>alert(\'链接已复制，请在外部浏览器打开！\'))">' + iconHtml('copy') + '复制链接</button>' +
+                    traceInfo;
+                statusMsg.className = 'status success';
+                return;
+            }
+            const errMsg = payload && (payload.error || payload.message) ? (payload.error || payload.message) : (xhr.responseText || '未知错误');
+            applyServerItemStatus(payload);
+            markAllPendingAsFailed(errMsg);
+            statusMsg.textContent = '上传失败: ' + errMsg;
+            statusMsg.className = 'status error';
+        };
+        xhr.onerror = function() {
+            submitBtn.disabled = false;
+            submitBtn.textContent = '上传部署';
+            markAllPendingAsFailed('网络请求失败');
+            statusMsg.textContent = '网络请求失败，请检查服务状态';
+            statusMsg.className = 'status error';
+        };
+        xhr.ontimeout = function() {
+            submitBtn.disabled = false;
+            submitBtn.textContent = '上传部署';
+            markAllPendingAsFailed('上传超时');
+            statusMsg.textContent = '上传超时，请稍后重试';
+            statusMsg.className = 'status error';
+        };
+        xhr.send(formData);
+    });
+
+    async function bootstrap() {
+        applyIcons();
+        renderQueue();
+        await loadSettings();
+        updateTreeSelectionInfo();
+        refreshDirectoryTree(false);
+        refreshFileBrowser(false);
+        startBrowserWatcher();
+    }
+
+    bootstrap();
+</script>
+</body>
+</html>
